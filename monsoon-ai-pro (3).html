@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#081326">
+<title>MONSOON AI</title>
+<style>
+  :root{--bg:#081326;--card:#132647;--text:#eaf2ff;--muted:#9db1d1;--blue:#4cc9f0;--gold:#ffd166}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Noto Sans Devanagari',system-ui,sans-serif;background:#030812;color:var(--text);display:flex;justify-content:center}
+  .app{width:100%;max-width:420px;min-height:100vh;background:radial-gradient(circle at top,#173463,var(--bg) 60%);padding:24px 20px;text-align:center}
+  .screen{display:none;animation:show .4s ease}
+  .screen.active{display:block}
+  @keyframes show{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .logo{width:120px;height:120px;animation:float 3s ease-in-out infinite}
+  @keyframes float{50%{transform:translateY(-8px)}}
+  p{color:var(--muted);line-height:1.7;margin:8px 0 24px}
+  button,input{font-family:inherit;font-size:1rem}
+  button{cursor:pointer}
+  button:active{transform:scale(.96)}
+  .menu{display:flex;width:100%;align-items:center;gap:16px;text-align:left;background:var(--card);color:var(--text);border:0;border-left:5px solid var(--blue);border-radius:18px;padding:18px;margin-bottom:14px;font-weight:600;font-size:1.1rem}
+  .menu span{font-size:1.8rem}
+  .menu small{display:block;color:var(--muted);font-weight:400;font-size:.85rem}
+  .gold{border-color:var(--gold)}
+  .purple{border-color:#b892ff}
+  .top{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+  .back{background:var(--card);color:var(--text);border:0;border-radius:12px;padding:8px 14px}
+  .box{background:var(--card);border-radius:18px;padding:22px;margin-bottom:18px;line-height:1.8;text-align:left}
+  .btn{background:var(--gold);color:#081326;border:0;border-radius:30px;padding:11px 22px;font-weight:700}
+  #msgs{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;text-align:left}
+  .msg{background:var(--card);padding:10px 14px;border-radius:16px;max-width:85%;align-self:flex-start;line-height:1.6}
+  .me{align-self:flex-end;background:var(--blue);color:#081326}
+  form{display:flex;gap:8px;margin-top:12px}
+  input{flex:1;min-width:0;background:var(--card);color:var(--text);border:1px solid #31528a;border-radius:30px;padding:11px 16px}
+  .clear{margin-left:auto;background:transparent;color:#ff9b9b;border:1px solid #ff9b9b;border-radius:12px;padding:7px 12px}
+  .note{font-size:.8rem;margin:0 0 10px;color:var(--gold)}
+  .chips{display:flex;gap:8px;overflow-x:auto;margin-top:10px}
+  .chips button{white-space:nowrap;background:var(--card);color:var(--text);border:1px solid #31528a;border-radius:20px;padding:6px 14px}
+  .msg{white-space:pre-wrap;overflow-wrap:anywhere}
+  #chat.active{display:flex;flex-direction:column;height:calc(100vh - 48px);height:calc(100dvh - 48px)}
+  .app:has(#chat.active){max-width:760px}
+  #chat .top{gap:6px;margin-bottom:8px}
+  #chat h2{font-size:1.05rem;margin-right:auto;white-space:nowrap}
+  .clear{margin:0;font-size:.85rem}
+  .msg.bot{background:transparent;max-width:100%;border-left:3px solid var(--blue);border-radius:0}
+  .acts{display:flex;gap:8px;margin-top:6px}
+  .acts button{background:transparent;color:var(--muted);border:1px solid #31528a;border-radius:8px;padding:3px 10px;font-size:.8rem}
+  #form{background:var(--card);border:1px solid #31528a;border-radius:28px;padding:6px;gap:6px}
+  #form input{border:0;background:transparent;padding:8px}
+  .round{flex:0 0 44px;height:44px;border-radius:50%;border:0;background:#24427a;color:#fff;font-size:1.2rem}
+  .send{background:var(--gold);color:#081326}
+  .round.rec{background:#e5484d;animation:pulse 1s infinite}
+  @keyframes pulse{50%{box-shadow:0 0 0 7px rgba(229,72,77,.25)}}
+  #status{font-size:.85rem;margin:6px 0 0;color:var(--gold);min-height:1.2em}
+  #list{display:none;background:var(--card);border-radius:14px;padding:8px;margin-bottom:8px;max-height:40vh;overflow-y:auto}
+  #list.open{display:block}
+  #list button{display:block;width:100%;text-align:left;background:transparent;color:var(--text);border:0;padding:9px}
+  .field{display:block;width:100%;margin-bottom:12px;border-radius:14px}
+  .wide{width:100%;margin-bottom:10px}
+  .link{background:none;border:0;color:var(--blue);padding:10px}
+  .err{color:#ff7b7b;margin:8px 0;min-height:1.6em}
+  .avatar{width:64px;height:64px;border-radius:50%;background:var(--blue);color:#081326;display:grid;place-items:center;font-size:1.8rem;font-weight:700;margin:0 auto 8px}
+  body.light{--bg:#f4f8ff;--card:#fff;--text:#10213d;--muted:#4f6488;--blue:#1677b8;background:#dbe6f7}
+  body.light .app{background:var(--bg)}
+  body.light #status,body.light .note{color:#8a5a00}
+  body.light .me{color:#fff}
+  body.light .menu,body.light .box{box-shadow:0 3px 12px rgba(20,50,100,.12)}
+  #home{position:relative}
+  #pbtn{position:absolute;top:0;right:0;width:46px;height:46px;border-radius:50%;border:2px solid var(--blue);background:var(--card);color:var(--text);font-size:1.3rem;z-index:3}
+  #pmenu{display:none;position:absolute;top:54px;right:0;width:200px;background:var(--card);border:1px solid #31528a;border-radius:14px;padding:6px;z-index:3;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+  #pmenu.open{display:block}
+  #pmenu button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--text);padding:11px}
+  .tools{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0 18px}
+  .tools button{background:linear-gradient(145deg,#1d3d75,#2b1f5c);color:#fff;border:1px solid #4a6db0;border-radius:18px;padding:16px 8px;font-weight:600}
+  .tools span{display:block;font-size:2rem}
+  select.field,textarea.field{background:var(--card);color:var(--text);border:1px solid #31528a;padding:11px 14px;font-family:inherit;font-size:1rem}
+  .out{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:14px}
+  .row2{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+  textarea.field{min-height:120px;resize:vertical}
+  #thumb{width:100%;border-radius:12px;border:1px solid #31528a;margin:10px 0}
+  input[type=range]{width:100%;margin-bottom:12px}
+  input[type=file]{padding:10px}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <section class="screen" id="login">
+    <div class="top"><button class="back" onclick="go('home')">← Back</button></div><h1>MONSOON AI</h1><p>Login (Demo)</p>
+    <form id="f-login">
+      <input class="field" id="luser" placeholder="Username" aria-label="Username" autocapitalize="none">
+      <input class="field" id="lpass" type="password" placeholder="Demo password" aria-label="Password">
+      <button class="btn wide">Login</button>
+    </form>
+    <p class="err" id="lerr"></p>
+    <p class="note">Demo मात्र। साँचो password प्रयोग नगर्नुहोस्।</p>
+    <button class="link" onclick="go('signup')">नयाँ account बनाउनुहोस्</button>
+  </section>
+  <section class="screen" id="signup">
+    <div class="top"><button class="back" onclick="go('home')">← Back</button></div><h1>MONSOON AI</h1><p>Signup (Demo)</p>
+    <form id="f-signup"><input class="field" id="sname" placeholder="तपाईंको नाम" aria-label="नाम" maxlength="30">
+      <input class="field" id="suser" placeholder="Username" aria-label="Username" autocapitalize="none">
+      <input class="field" id="spass" type="password" placeholder="Demo password" aria-label="Password">
+      <button class="btn wide">Account बनाउनुहोस्</button>
+    </form>
+    <p class="err" id="serr"></p>
+    <p class="note">Demo मात्र। साँचो password प्रयोग नगर्नुहोस्।</p>
+    <button class="link" onclick="go('login')">Account छ? Login गर्नुहोस्</button>
+  </section>
+  <section class="screen" id="history">
+    <div class="top"><button class="back" onclick="go('home')">← Back</button><h2>🕘 Chat History</h2></div>
+    <div id="list"></div>
+  </section>
+  <section class="screen" id="settings">
+    <div class="top"><button class="back" onclick="go('home')">← Back</button><h2>⚙️ Settings</h2></div>
+    <div class="avatar" id="avatar"></div>
+    <p id="uname"></p>
+    <input class="field" id="rename" aria-label="नाम बदल्नुहोस्" maxlength="30">
+    <button class="btn wide" id="savename">नाम Save गर्नुहोस्</button>
+    <button class="menu" id="theme"></button>
+    <button class="menu gold" id="logout">🚪 Logout</button>
+    <p class="err" id="setmsg"></p>
+  </section>
+  <section class="screen" id="home">
+    <button id="pbtn" aria-label="Profile">👤</button>
+    <div id="pmenu">
+      <button class="guest" data-go="login">🔑 Login</button>
+      <button class="guest" data-go="signup">📝 Signup</button>
+      <button class="guest" id="demo">🧪 Demo User</button>
+      <button class="member" data-go="settings">👤 मेरो Profile</button>
+      <button class="member" id="out2">🚪 Logout</button>
+    </div>
+    <svg class="logo" viewBox="0 0 64 64" aria-label="MONSOON AI logo">
+      <path d="M18 40a12 12 0 0 1 1-24 16 16 0 0 1 30 4 10 10 0 0 1-2 20z" fill="#4cc9f0"/>
+      <path d="M20 45l-3 9M33 45l-3 9M46 45l-3 9" stroke="#ffd166" stroke-width="4" stroke-linecap="round"/>
+    </svg>
+    <h1>MONSOON AI</h1>
+    <p id="welcome">स्वागत छ!</p>
+    <h2>AI Tools</h2>
+    <div class="tools"><button onclick="go('write')"><span>✍️</span>AI Writing Studio</button><button onclick="go('video')"><span>🎬</span>AI Video Ideas</button><button onclick="go('image')"><span>🎨</span>AI Image Studio</button><button onclick="go('trans')"><span>🌐</span>AI Translator</button></div>
+    <h2>Professional Tools</h2>
+    <div class="tools"><button onclick="go('voice')"><span>🎙️</span>AI Voice Studio</button><button onclick="go('pdf')"><span>📄</span>PDF Maker</button><button onclick="go('social')"><span>📱</span>Social Media Studio</button><button onclick="go('yt')"><span>🖼️</span>YouTube Thumbnail Studio</button></div>
+    <button class="menu" onclick="go('chat')"><span>💬</span><div>च्याट<small>कुरा गर्नुहोस्</small></div></button>
+    <button class="menu gold" onclick="go('ideas');newIdea()"><span>💡</span><div>विचार<small>नयाँ सुझाव पाउनुहोस्</small></div></button>
+    <button class="menu purple" onclick="go('about')"><span>ℹ️</span><div>हाम्रो बारेमा<small>App को जानकारी</small></div></button>
+    <button class="menu" onclick="go('history')"><span>🕘</span><div>Chat History<small>पुराना कुराकानी</small></div></button>
+    <button class="menu gold" onclick="go('settings')"><span>⚙️</span><div>Profile र Settings<small>नाम, theme, logout</small></div></button>
+  </section>
+
+  <section class="screen" id="write">
+    <div class="top"><button class="back" onclick="go('home')">← Back</button><h2>✍️ AI Writing Studio</h2></div>
+    <p class="note">Demo: तयार ढाँचामा तपाईंको विषय भरिन्छ।</p>
+    <input class="field" id="wTopic" placeholder="विषय, जस्तै: दशैं" aria-label="विषय, जस्तै: दशैं"><select class="field" id="wType" aria-label="छान्नुहोस्"><option>Social Post</option><option>निवेदन</option><option>कथाको सुरुवात</option></select>
+    <button class="btn wide" onclick="writeRun()">लेख्नुहोस्</button>
+    <div class="box out" id="writeOut">नतिजा यहाँ देखिन्छ।</div>
+    <button class="back" onclick="copyOut('writeOut')">📋 Copy</button>
+    <p class="note" id="writeMsg" role="status"></p>
+  </section>
+  <section class="screen" id="video">
+    <div class="top"><button class="back" onclick="go('home')">← Back</button><h2>🎬 AI Video Ideas</h2></div>
+    <p class="note">Demo: विचार मात्र दिन्छ, video बन्दैन।</p>
+    <input class="field" id="vTopic" placeholder="विषय, जस्तै: गाउँको जीवन" aria-label="विषय, जस्तै: गाउँको जीवन">
+    <button class="btn wide" onclick="videoRun()">३ वटा Idea</button>
+    <div class="box out" id="videoOut">नतिजा यहाँ देखिन्छ।</div>
+    <button class="back" onclick="copyOut('videoOut')">📋 Copy</button>
+    <p class="note" id="videoMsg" role="status"></p>
+  </section>
+  <section class="screen" id="image">
+    <div class="top"><button class="back" onclick="go('home')">← Back</button><h2>🎨 AI Image Studio</h2></div>
+    <p class="note">Demo: Image generate हुँदैन। अर्को image tool मा प्रयोग गर्ने prompt मात्र बन्छ।</p>
+    <input class="field" id="iTopic" placeholder="कस्तो चित्र चाहियो?" aria-label="कस्तो चित्र चाहियो?"><select class="field" id="iStyle" aria-label="छान्नुहोस्"><option>realistic photo</option><option>cartoon</option><option>watercolor painting</option></select>
+    <button class="btn wide" onclick="imageRun()">Prompt बनाउनुहोस्</button>
+    <div class="box out" id="imageOut">नतिजा यहाँ देखिन्छ।</div>
+    <button class="back" onclick="copyOut('imageOut')">📋 Copy</button>
+    <p class="note" id="imageMsg" role="status"></p>
+  </section>
+  <section class="screen" id="trans">
+    <div class="top"><button class="back" onclick="go('home')">← Back</button><h2>🌐 AI Translator</h2></div>
+    <p class="note">Demo: सीमित वाक्य मात्र अनुवाद हुन्छ।</p>
+    <input class="field" id="tText" placeholder="जस्तै: नमस्ते वा thank you" aria-label="जस्तै: नमस्ते वा thank you">
+    <button class="btn wide" onclick="transRun()">अनुवाद गर्नुहोस्</button>
+    <div class="box out" id="transOut">नतिजा यहाँ देखिन्छ।</div>
+    <button class="back" onclick="copyOut('transOut')">📋 Copy</button>
+    <p class="note" id="transMsg" role="status"></p>
+  </section>
+  <section class="screen" id="voice">
+    <div class="top"><button class="back" onclick="back()">← Back</button><button class="back" onclick="go('home')">🏠 Home</button></div>
+    <h2>🎙️ AI Voice Studio</h2><p class="note">Demo: फोनको आवाजले पढ्छ। Audio file download हुँदैन।</p>
+    <textarea class="field" id="voText" placeholder="पढ्नुपर्ने कुरा लेख्नुहोस्" aria-label="पढ्नुपर्ने कुरा लेख्नुहोस्"></textarea><label>गति<input type="range" id="voRate" min="0.5" max="1.5" step="0.1" value="1"></label><div class="row2"><button class="btn" onclick="voicePlay()">▶ सुन्नुहोस्</button><button class="back" onclick="speechStop()">⏹ रोक्नुहोस्</button><button class="back" onclick="copyText('voText','voiceMsg')">📋 Copy</button><button class="back" onclick="saveText('voText','voice-script.txt','voiceMsg')">⬇ Text</button></div>
+    <p class="note" id="voiceMsg" role="status"></p>
+  </section>
+  <section class="screen" id="pdf">
+    <div class="top"><button class="back" onclick="back()">← Back</button><button class="back" onclick="go('home')">🏠 Home</button></div>
+    <h2>📄 PDF Maker</h2><p class="note">PDF मा अक्षर चित्रका रूपमा बस्छ, त्यसैले पछि select गर्न मिल्दैन।</p>
+    <input class="field" id="pTitle" placeholder="शीर्षक" aria-label="शीर्षक"><textarea class="field" id="pText" placeholder="यहाँ लेख्नुहोस्" aria-label="यहाँ लेख्नुहोस्"></textarea><div class="row2"><button class="btn" onclick="makePDF()">⬇ PDF Download</button><button class="back" onclick="copyText('pText','pdfMsg')">📋 Copy</button></div>
+    <p class="note" id="pdfMsg" role="status"></p>
+  </section>
+  <section class="screen" id="social">
+    <div class="top"><button class="back" onclick="back()">← Back</button><button class="back" onclick="go('home')">🏠 Home</button></div>
+    <h2>📱 Social Media Studio</h2><p class="note">Demo: तयार ढाँचाबाट caption बन्छ। कतै post हुँदैन।</p>
+    <input class="field" id="sTopic" placeholder="विषय" aria-label="विषय"><select class="field" id="sPlat" aria-label="Platform"><option>Facebook</option><option>TikTok</option><option>YouTube</option></select><button class="btn wide" onclick="caption()">Caption बनाउनुहोस्</button><textarea class="field" id="sOut" placeholder="Caption यहाँ आउँछ, आफैं बदल्न पनि सकिन्छ" aria-label="Caption यहाँ आउँछ, आफैं बदल्न पनि सकिन्छ"></textarea><div class="row2"><button class="back" onclick="copyText('sOut','socialMsg')">📋 Copy</button><button class="back" onclick="saveText('sOut','caption.txt','socialMsg')">⬇ Download</button></div>
+    <p class="note" id="socialMsg" role="status"></p>
+  </section>
+  <section class="screen" id="yt">
+    <div class="top"><button class="back" onclick="back()">← Back</button><button class="back" onclick="go('home')">🏠 Home</button></div>
+    <h2>🖼️ YouTube Thumbnail Studio</h2><p class="note">आफ्नै शीर्षक र फोटोबाट 1280×720 PNG बन्छ।</p>
+    <input class="field" id="yTitle" placeholder="Thumbnail को शीर्षक" aria-label="Thumbnail को शीर्षक"><label>पछाडिको रङ <input type="color" id="yColor" value="#173463"></label><input class="field" type="file" id="yFile" accept="image/*" aria-label="फोटो"><canvas id="thumb" width="1280" height="720"></canvas><button class="btn wide" onclick="saveThumb()">⬇ PNG Download</button>
+    <p class="note" id="ytMsg" role="status"></p>
+  </section>
+  <section class="screen" id="chat">
+    <div class="top"><button class="back" onclick="go('home')">← Back</button><h2>💬 च्याट</h2><button class="back" id="hist" aria-label="पुराना च्याट">☰</button><button class="back" id="new">＋ New Chat</button><button class="clear" id="clear">Clear Chat</button></div>
+    <p class="note">यो Demo Rule-Based Chatbot हो, साँचो AI होइन।</p>
+    <div id="msgs"></div>
+    <div class="chips"><button>नमस्ते</button><button>कथा सुनाऊ</button><button>कमेडी</button><button>भिडियो आइडिया</button></div>
+    <form id="form">
+      <button type="button" class="round" id="mic" aria-label="माइक">🎤</button>
+      <input id="inp" placeholder="सन्देश लेख्नुहोस्..." aria-label="सन्देश" autocomplete="off">
+      <button class="round send" aria-label="पठाउनुहोस्">➤</button>
+    </form>
+    <p id="status" role="status"></p>
+  </section>
+
+  <section class="screen" id="ideas">
+    <div class="top"><button class="back" onclick="go('home')">← Back</button><h2>💡 विचार</h2></div>
+    <div class="box" id="idea"></div>
+    <button class="btn" onclick="newIdea()">अर्को विचार</button>
+  </section>
+
+  <section class="screen" id="about">
+    <div class="top"><button class="back" onclick="go('home')">← Back</button><h2>ℹ️ हाम्रो बारेमा</h2></div>
+    <div class="box">
+      <b>MONSOON AI</b><br>
+      संस्करण: 8.0<br>
+      प्रविधि: HTML, CSS, JavaScript<br>
+      सुविधा: नेपाली chatbot, chat history, विचार, dark theme<br>
+      नोट: यो Demo Rule-Based Chatbot हो। जवाफ पहिले नै लेखिएका हुन्।
+    </div>
+  </section>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+// १. समय अनुसार स्वागत
+const hour = new Date().getHours();
+const greet = hour < 12 ? 'शुभ प्रभात' : hour < 17 ? 'शुभ दिन' : 'शुभ साँझ';
+const mem = {};   // storage नचले अस्थायी रूपमा यहाँ राखिन्छ
+function get(k){ try { return JSON.parse(localStorage.getItem(k)) ?? mem[k]; } catch (e) { return mem[k]; } }
+function set(k, v){ mem[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+const users = get('monsoon-users') || {};
+let who = get('monsoon-session');
+if (!users[who]) who = null;
+
+// २. Screen बदल्ने (फोनको back बटन पनि चल्छ)
+function go(id){ location.hash = id; }
+function show(){
+  let id = location.hash.slice(1) || 'home';
+  if (!who && id === 'settings') id = 'login';
+  if (who && (id === 'login' || id === 'signup')) id = 'home';
+  profile();
+  $('pmenu').classList.remove('open');
+  if (id === 'history') history_page();
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+}
+addEventListener('hashchange', show);
+
+// ३. विचारहरू
+const ideas = [
+  'आफ्नो गाउँको बारेमा छोटो भिडियो बनाउनुहोस्।',
+  'आज एउटा नयाँ HTML tag सिक्नुहोस्।',
+  'वर्षायामबारे चार लाइन लेख्नुहोस्।',
+  'गाउँको रमाइलो घटनामा हास्य स्क्रिप्ट लेख्नुहोस्।',
+  'आफ्नो App को रङ नयाँ बनाएर हेर्नुहोस्।',
+  'घरको कुनै पुरानो परिकार बनाउने तरिका रेकर्ड गर्नुहोस्।'
+];
+let last = -1;
+function newIdea(){
+  let n;
+  do { n = Math.floor(Math.random() * ideas.length); } while (n === last);
+  last = n;
+  $('idea').textContent = ideas[n];
+}
+newIdea();
+
+// ४. Rule-Based च्याट
+// words मा भएको कुनै शब्द भेटिए answers बाट एउटा जवाफ आउँछ
+const rules = [
+  {words:['भिडियो','आइडिया','video','reel'], answers:[
+    'भिडियो आइडिया: "गाउँमा पहिलो पटक WiFi आउँदा"।',
+    'भिडियो आइडिया: "आमा र छोराको मोबाइल झगडा"।',
+    'भिडियो आइडिया: "वर्षामा रोपाइँको एक दिन"।']},
+  {words:['कथा','story'], answers:[
+    'एक गाउँमा मनमाया नाम गरेकी केटी थिइन्। खडेरी पर्दा उनले हरेक दिन एउटा बिरुवा रोपिन्। गाउँले पहिले हाँसे, पछि साथ दिए। केही वर्षमा डाँडो हरियो भयो र सुकेको मूल फेरि फुट्यो।',
+    'हर्कबहादुरको छाता च्यातिएको थियो। एक दिन उनले त्यही छाता भिज्दै गरेको कुकुरलाई ओढाइदिए। भोलिपल्टदेखि कुकुर उनको सबैभन्दा मिल्ने साथी बन्यो।']},
+  {words:['कमेडी','जोक','हँसाऊ','joke'], answers:[
+    'शिक्षक: पानी कहाँबाट आउँछ?\nविद्यार्थी: सर, हाम्रो घरमा त छिमेकीको धाराबाट! 😄',
+    'आमा: पढ्दै छस्?\nछोरा: हो आमा।\nआमा: अनि किताब किन उल्टो छ?\nछोरा: गाह्रो प्रश्न सुल्टो पार्दैछु! 😂']},
+  {words:['नमस्ते','नमस्कार','hello'], answers:['नमस्ते! म तपाईंलाई कसरी मद्दत गरूँ?']},
+  {words:['सन्चै','कस्तो छ','कस्तो छौ'], answers:['म ठीक छु! तपाईंलाई कस्तो छ?']},
+  {words:['नाम','को हौ'], answers:['म MONSOON AI को demo chatbot हुँ।']},
+  {words:['के गर्न सक','मद्दत','help'], answers:['म कथा, कमेडी, भिडियो आइडिया, समय र मिति बताउन सक्छु।']},
+  {words:['समय','बज्यो'], answers:[() => 'अहिलेको समय: ' + new Date().toLocaleTimeString()]},
+  {words:['मिति','आज कति गते','date'], answers:[() => 'आजको मिति (AD): ' + new Date().toLocaleDateString()]},
+  {words:['धन्यवाद','thank'], answers:['स्वागत छ! 😊']},
+  {words:['बाई','बिदा','bye'], answers:['फेरि भेटौँला! 👋']}
+];
+function reply(q){
+  const t = q.toLowerCase();
+  const rule = rules.find(r => r.words.some(w => t.includes(w)));
+  if (!rule) return 'माफ गर्नुहोस्, यो प्रश्नको जवाफ मसँग छैन। "कथा", "कमेडी" वा "भिडियो आइडिया" लेखेर हेर्नुहोस्।';
+  const a = rule.answers[Math.floor(Math.random() * rule.answers.length)];
+  return typeof a === 'function' ? a() : a;
+}
+
+// ५. धेरै च्याटको History (localStorage)
+let KEY = '';
+let chats = [], cur;
+function read(k){ try { return JSON.parse(localStorage.getItem(k)) || []; } catch (e) { return []; } }
+function save(){
+  try { localStorage.setItem(KEY, JSON.stringify(chats)); localStorage.removeItem('monsoon-chat'); } catch (e) {}
+}
+function loadChats(){
+  KEY = 'monsoon-chats-' + (who || 'guest');
+  chats = read(KEY);
+  if (!chats.length) {                     // पुरानो version को chat पहिलो user लाई
+    chats = read('monsoon-chats');
+    const old = read('monsoon-chat');
+    if (!chats.length && old.length) chats = [{id: 1, msgs: old}];
+    if (chats.length) { save(); try { localStorage.removeItem('monsoon-chats'); } catch (e) {} }
+  }
+  if (chats.length) { cur = chats[0]; render(); } else newChat();
+}
+function newChat(){
+  if (!chats.length || chats[0].msgs.length) chats.unshift({id: Date.now(), msgs: []});
+  chats = chats.slice(0, 20);
+  cur = chats[0];
+  save(); render();
+}
+function note(t){ $('status').textContent = t; }
+
+// ६. आवाजमा पढ्ने
+function speak(text){
+  if (!('speechSynthesis' in window)) return note('यो browser ले आवाजमा पढ्न सक्दैन।');
+  if (speechSynthesis.speaking) { speechSynthesis.cancel(); return; }
+  const u = new SpeechSynthesisUtterance(text);
+  const v = speechSynthesis.getVoices();
+  const voice = v.find(x => x.lang.startsWith('ne')) || v.find(x => x.lang.startsWith('hi'));
+  u.lang = voice ? voice.lang : 'ne-NP';
+  if (voice) u.voice = voice;
+  u.onerror = e => { if (e.error !== 'canceled' && e.error !== 'interrupted') note('आवाज चलेन। फोनमा Nepali वा Hindi voice install गर्नुहोस्।'); };
+  speechSynthesis.speak(u);
+}
+// ७. Copy
+function copy(text){
+  const fallback = () => {
+    const t = document.createElement('textarea');
+    t.value = text; document.body.appendChild(t); t.select();
+    const ok = document.execCommand('copy'); t.remove();
+    note(ok ? 'Copy भयो ✓' : 'Copy भएन।');
+  };
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => note('Copy भयो ✓'), fallback);
+  else fallback();
+}
+
+function bubble(m){
+  const d = document.createElement('div');
+  d.className = 'msg ' + (m.me ? 'me' : 'bot');
+  d.textContent = m.text;
+  if (!m.me) {
+    const acts = document.createElement('div');
+    acts.className = 'acts';
+    [['📋 Copy', copy], ['🔊 सुन्नुहोस्', speak]].forEach(([label, fn]) => {
+      const x = document.createElement('button');
+      x.textContent = label;
+      x.onclick = () => fn(m.text);
+      acts.appendChild(x);
+    });
+    d.appendChild(acts);
+  }
+  $('msgs').appendChild(d);
+  $('msgs').scrollTop = $('msgs').scrollHeight;
+}
+function render(){
+  $('msgs').innerHTML = '';
+  bubble({text: 'नमस्ते! लेख्नुहोस् वा 🎤 थिचेर बोल्नुहोस्।'});
+  cur.msgs.forEach(bubble);
+}
+function add(chat, text, me){
+  chat.msgs.push({text, me});
+  chat.msgs = chat.msgs.slice(-100);
+  save();
+  if (chat === cur) bubble({text, me});
+}
+function send(q){
+  q = q.trim();
+  if (!q) return;
+  const chat = cur;
+  add(chat, q, true);
+  setTimeout(() => { if (chats.includes(chat)) add(chat, reply(q), false); }, 500);
+}
+$('form').addEventListener('submit', e => {
+  e.preventDefault();
+  stopMic();
+  send($('inp').value);
+  $('inp').value = '';
+});
+document.querySelectorAll('.chips button').forEach(b => b.onclick = () => send(b.textContent));
+
+$('new').onclick = () => { stopMic(); newChat();  };
+$('hist').onclick = () => go('history');
+function history_page(){
+  $('list').innerHTML = '';
+  chats.forEach(c => {
+    const x = document.createElement('button');
+    x.className = 'menu';
+    x.textContent = c.msgs.length ? c.msgs[0].text.slice(0, 40) : 'नयाँ च्याट';
+    x.onclick = () => { cur = c; render(); go('chat'); };
+    $('list').appendChild(x);
+  });
+}
+let sure = false;
+$('clear').onclick = () => {
+  if (!sure) {
+    sure = true;
+    $('clear').textContent = 'पक्का?';
+    setTimeout(() => { sure = false; $('clear').textContent = 'Clear Chat'; }, 3000);
+    return;
+  }
+  chats = chats.filter(c => c !== cur);
+  newChat();
+  sure = false;
+  $('clear').textContent = 'Clear Chat';
+  
+};
+
+// ८. Voice Input (Web Speech API)
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null;
+function stopMic(){
+  if (!rec) return;
+  rec.onresult = null;
+  rec.stop();
+}
+function micOff(){ rec = null; $('mic').classList.remove('rec'); $('mic').textContent = '🎤'; }
+$('mic').onclick = () => {
+  if (rec) { rec.stop(); return; }           // फेरि थिच्दा बन्द
+  if (!SR) return note('यो browser मा Voice Input चल्दैन। Chrome मा खोल्नुहोस्।');
+  rec = new SR();
+  rec.lang = 'ne-NP';
+  rec.interimResults = true;
+  rec.continuous = true;
+  const before = $('inp').value ? $('inp').value + ' ' : '';
+  rec.onstart = () => note('सुन्दैछु... बोल्नुहोस्। रोक्न ⏹ थिच्नुहोस्।');
+  rec.onresult = e => {
+    $('inp').value = before + Array.from(e.results).map(r => r[0].transcript).join('');
+  };
+  const errors = {
+    'not-allowed': 'माइकको अनुमति दिइएको छैन। Address bar को 🔒 वा site settings मा गएर Microphone "Allow" गर्नुहोस्।',
+    'service-not-allowed': 'यहाँ voice service चल्न पाएन। Chrome मा https लिंकबाट खोल्नुहोस्।',
+    'audio-capture': 'माइक भेटिएन।',
+    'network': 'Voice Input का लागि internet चाहिन्छ।',
+    'no-speech': 'आवाज सुनिएन, फेरि प्रयास गर्नुहोस्।'
+  };
+  let failed = false;
+  rec.onerror = e => { failed = true; note(errors[e.error] || 'Voice error: ' + e.error); };
+  rec.onend = () => { micOff(); if (!failed) note(''); };
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  try {
+    rec.start();
+    $('mic').classList.add('rec'); $('mic').textContent = '⏹';
+  } catch (e) { micOff(); note('माइक सुरु भएन, फेरि थिच्नुहोस्।'); }
+};
+addEventListener('hashchange', () => {
+  if (location.hash !== '#chat') { stopMic(); if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+  $('msgs').scrollTop = $('msgs').scrollHeight;
+});
+// ९. Demo Login (यो साँचो सुरक्षा होइन)
+function hash(t){ let x = 5381; for (const c of t) x = (x * 33 ^ c.charCodeAt(0)) >>> 0; return x; }
+function profile(){
+  document.querySelectorAll('.guest').forEach(x => x.hidden = !!who);
+  document.querySelectorAll('.member').forEach(x => x.hidden = !who);
+  if (!who) {
+    $('pbtn').textContent = '👤';
+    $('welcome').textContent = greet + '! MONSOON AI मा स्वागत छ।';
+    return;
+  }
+  const n = users[who].name;
+  $('welcome').textContent = greet + ', ' + n + '! MONSOON AI मा स्वागत छ।';
+  $('avatar').textContent = $('pbtn').textContent = Array.from(n)[0].toUpperCase();
+  $('uname').textContent = n + ' (@' + who + ')';
+  $('rename').value = n;
+}
+function enter(u){
+  stopMic();
+  who = u; set('monsoon-session', u);
+  loadChats();
+  document.querySelectorAll('input').forEach(i => i.value = '');
+  $('lerr').textContent = $('serr').textContent = '';
+  go('home'); show();
+}
+$('f-signup').onsubmit = e => {
+  e.preventDefault();
+  const n = $('sname').value.trim(), u = $('suser').value.trim().toLowerCase(), p = $('spass').value;
+  if (!n || !/^[a-z0-9_]{3,20}$/.test(u) || p.length < 4)
+    return $('serr').textContent = 'नाम, ३+ अक्षरको username (a-z, 0-9) र ४+ अक्षरको password लेख्नुहोस्।';
+  if (u === 'guest' || u === 'demo_user' || Object.hasOwn(users, u)) return $('serr').textContent = 'यो username पहिले नै छ।';
+  users[u] = {name: n, pass: hash(p)};
+  set('monsoon-users', users);
+  enter(u);
+};
+$('f-login').onsubmit = e => {
+  e.preventDefault();
+  const u = $('luser').value.trim().toLowerCase();
+  if (!Object.hasOwn(users, u) || users[u].pass !== hash($('lpass').value))
+    return $('lerr').textContent = 'Username वा password मिलेन।';
+  enter(u);
+};
+$('logout').onclick = () => {
+  stopMic();
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  who = null; set('monsoon-session', null);
+  $('inp').value = '';
+  loadChats(); go('home'); show();
+};
+$('savename').onclick = () => {
+  const n = $('rename').value.trim();
+  if (!n) return;
+  users[who].name = n;
+  set('monsoon-users', users);
+  profile();
+  $('setmsg').textContent = 'Save भयो ✓';
+};
+
+// १०. Dark / Light Mode
+function theme(light){
+  document.body.classList.toggle('light', light);
+  $('theme').textContent = light ? '🌙 Dark Mode मा जानुहोस्' : '☀️ Light Mode मा जानुहोस्';
+  set('monsoon-light', light);
+}
+$('theme').onclick = () => theme(!document.body.classList.contains('light'));
+theme(!!get('monsoon-light'));
+$('out2').onclick = () => $('logout').onclick();
+$('pbtn').onclick = () => $('pmenu').classList.toggle('open');
+document.querySelectorAll('[data-go]').forEach(x => x.onclick = () => go(x.dataset.go));
+$('demo').onclick = () => {
+  users.demo_user = users.demo_user || {name: 'Demo User', pass: hash('demo1234')};
+  set('monsoon-users', users);
+  enter('demo_user');
+};
+loadChats();
+show();
+
+// ११. AI Tools (Demo, API बिना)
+function result(id, text){ $(id + 'Out').textContent = text; $(id + 'Msg').textContent = ''; }
+function need(id, input){
+  const v = $(input).value.trim();
+  if (!v) result(id, 'पहिले माथिको box मा लेख्नुहोस्।');
+  return v;
+}
+function writeRun(){
+  const t = need('write', 'wTopic'); if (!t) return;
+  const forms = {
+    'Social Post': `✨ ${t} ✨\nआज "${t}" बारे केही कुरा। तपाईंको अनुभव के छ? Comment मा लेख्नुहोस्!`,
+    'निवेदन': `मिति: ........\nश्रीमान् ........ज्यू,\n\nविषय: ${t} सम्बन्धमा।\n\nमहोदय,\nउपर्युक्त विषयमा आवश्यक व्यवस्था गरिदिनुहुन अनुरोध गर्दछु।\n\nनिवेदक\n........`,
+    'कथाको सुरुवात': `त्यो बिहान गाउँभरि एउटै चर्चा थियो: ${t}। तर साँचो कुरा कसैलाई थाहा थिएन...`
+  };
+  result('write', forms[$('wType').value]);
+}
+function videoRun(){
+  const t = need('video', 'vTopic'); if (!t) return;
+  result('video', `१. "${t}: पहिले र अहिले"\n२. "${t} मा हुने ५ रमाइला गल्ती"\n३. "एक दिन ${t} सँग"`);
+}
+function imageRun(){
+  const t = need('image', 'iTopic'); if (!t) return;
+  result('image', `${t}, ${$('iStyle').value}, soft natural light, detailed, Nepali setting`);
+}
+const phrases = [['नमस्ते','hello'],['धन्यवाद','thank you'],['तपाईंलाई कस्तो छ?','how are you?'],['मेरो नाम','my name'],['पानी','water'],['खाना','food'],['घर','home'],['शुभ प्रभात','good morning'],['शुभ रात्री','good night'],['माफ गर्नुहोस्','sorry']];
+function transRun(){
+  const t = need('trans', 'tText'); if (!t) return;
+  const clean = x => x.toLowerCase().replace(/[?.!।]/g, '').trim();
+  let out = '';
+  phrases.forEach(([ne, en]) => {
+    if (clean(ne) === clean(t)) out = en;
+    if (clean(en) === clean(t)) out = ne;
+  });
+  result('trans', out || 'यो वाक्य demo सूचीमा छैन।');
+}
+function copyOut(id){
+  const msg = $(id.replace('Out', 'Msg'));
+  const fail = () => msg.textContent = 'Copy भएन। अक्षर थिचिराखेर copy गर्नुहोस्।';
+  if (!navigator.clipboard) return fail();
+  navigator.clipboard.writeText($(id).textContent).then(() => msg.textContent = 'Copy भयो ✓', fail);
+}
+// १२. Professional Tools
+function back(){ history.length > 1 ? history.back() : go('home'); }
+function say(id, t){ $(id).textContent = t; }
+function download(blob, name, msg){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  say(msg, 'Download सुरु गरियो। Downloads folder हेर्नुहोस्।');
+}
+function saveText(src, name, msg){
+  if (!$(src).value.trim()) return say(msg, 'पहिले केही लेख्नुहोस्।');
+  download(new Blob([$(src).value], {type: 'text/plain;charset=utf-8'}), name, msg);
+}
+function copyText(src, msg){
+  const fail = () => { $(src).select(); say(msg, 'आफैं Copy गर्नुहोस् (अक्षर select गरिएको छ)।'); };
+  if (!$(src).value) return say(msg, 'Copy गर्ने कुरा छैन।');
+  if (!navigator.clipboard) return fail();
+  navigator.clipboard.writeText($(src).value).then(() => say(msg, 'Copy भयो ✓'), fail);
+}
+// Voice
+function speechStop(){ if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+function voicePlay(){
+  const t = $('voText').value.trim();
+  if (!t) return say('voiceMsg', 'पहिले केही लेख्नुहोस्।');
+  if (!('speechSynthesis' in window)) return say('voiceMsg', 'यो browser ले पढ्न सक्दैन।');
+  speechStop();
+  const u = new SpeechSynthesisUtterance(t);
+  const v = speechSynthesis.getVoices();
+  const voice = v.find(x => x.lang.startsWith('ne')) || v.find(x => x.lang.startsWith('hi'));
+  u.lang = voice ? voice.lang : 'ne-NP';
+  if (voice) u.voice = voice;
+  u.rate = Number($('voRate').value);
+  u.onerror = e => { if (e.error !== 'canceled' && e.error !== 'interrupted') say('voiceMsg', 'आवाज चलेन। फोनमा Nepali वा Hindi voice install गर्नुहोस्।'); };
+  speechSynthesis.speak(u);
+}
+addEventListener('hashchange', () => { if (location.hash !== '#chat') speechStop(); });
+
+// लामो लेखलाई लाइनमा तोड्ने
+function wrap(ctx, text, width){
+  const lines = [];
+  text.split('\n').forEach(para => {
+    let line = '';
+    para.split(' ').forEach(word => {
+      const test = line ? line + ' ' + word : word;
+      if (ctx.measureText(test).width <= width) { line = test; return; }
+      if (line) lines.push(line);
+      line = '';
+      for (const ch of word) {   // धेरै लामो शब्द
+        if (ctx.measureText(line + ch).width > width) { lines.push(line); line = ''; }
+        line += ch;
+      }
+    });
+    lines.push(line);
+  });
+  return lines;
+}
+// PDF: हरेक पेज canvas मा लेखेर JPEG बनाइ PDF मा राखिन्छ
+function makePDF(){
+  const title = $('pTitle').value.trim(), body = $('pText').value.trim();
+  if (!body) return say('pdfMsg', 'पहिले केही लेख्नुहोस्।');
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = 1240; c.height = 1754;
+  x.font = '32px sans-serif';
+  const lines = wrap(x, body, 1040), pages = [];
+  for (let i = 0; i < lines.length; i += 28) {
+    x.fillStyle = '#fff'; x.fillRect(0, 0, 1240, 1754);
+    x.fillStyle = '#111';
+    if (i === 0) { x.font = 'bold 48px sans-serif'; x.fillText(title, 100, 130, 1040); }
+    x.font = '32px sans-serif';
+    lines.slice(i, i + 28).forEach((l, n) => x.fillText(l, 100, 230 + n * 52));
+    pages.push(atob(c.toDataURL('image/jpeg', 0.92).split(',')[1]));
+  }
+  const objs = ['<</Type/Catalog/Pages 2 0 R>>', ''], kids = [];
+  const stream = (dict, data) => `<<${dict}/Length ${data.length}>>\nstream\n${data}\nendstream`;
+  pages.forEach(img => {
+    const n = objs.length + 1;
+    kids.push(n + ' 0 R');
+    objs.push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</XObject<</I ${n + 2} 0 R>>>>/Contents ${n + 1} 0 R>>`);
+    objs.push(stream('', 'q 595 0 0 842 0 0 cm /I Do Q'));
+    objs.push(stream('/Type/XObject/Subtype/Image/Width 1240/Height 1754/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode', img));
+  });
+  objs[1] = `<</Type/Pages/Kids[${kids.join(' ')}]/Count ${kids.length}>>`;
+  let out = '%PDF-1.4\n';
+  const at = objs.map((o, i) => { const p = out.length; out += `${i + 1} 0 obj\n${o}\nendobj\n`; return p; });
+  const xref = out.length;
+  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + at.map(p => String(p).padStart(10, '0') + ' 00000 n \n').join('');
+  out += `trailer\n<</Size ${objs.length + 1}/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF`;
+  download(new Blob([Uint8Array.from(out, ch => ch.charCodeAt(0))], {type: 'application/pdf'}), 'monsoon.pdf', 'pdfMsg');
+}
+// Social
+function caption(){
+  const t = $('sTopic').value.trim();
+  if (!t) return say('socialMsg', 'विषय लेख्नुहोस्।');
+  const tag = '#' + t.replace(/\s+/g, '_');
+  const c = {
+    Facebook: `${t} बारे तपाईं के सोच्नुहुन्छ? Comment मा लेख्नुहोस् र साथीलाई share गर्नुहोस्। 🙏\n\n${tag} #नेपाल`,
+    TikTok: `${t} 😂 अन्तिमसम्म हेर्नुहोस्!\n${tag} #nepalitiktok`,
+    YouTube: `${t} | पूरा भिडियो\n\nयो भिडियोमा ${t} बारे कुरा गरिएको छ। मन परे Subscribe गर्नुहोस्।\n${tag}`
+  };
+  $('sOut').value = c[$('sPlat').value];
+  say('socialMsg', '');
+}
+// Thumbnail
+let photo = null;
+function drawThumb(){
+  const c = $('thumb'), x = c.getContext('2d');
+  x.fillStyle = $('yColor').value; x.fillRect(0, 0, 1280, 720);
+  if (photo) {
+    const k = Math.max(1280 / photo.width, 720 / photo.height);
+    x.drawImage(photo, (1280 - photo.width * k) / 2, (720 - photo.height * k) / 2, photo.width * k, photo.height * k);
+    x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(0, 0, 1280, 720);
+  }
+  x.font = 'bold 110px sans-serif'; x.textAlign = 'center';
+  x.lineWidth = 14; x.strokeStyle = '#000'; x.lineJoin = 'round'; x.fillStyle = '#ffd166';
+  const lines = wrap(x, $('yTitle').value || 'तपाईंको शीर्षक', 1160).slice(0, 4);
+  lines.forEach((l, i) => {
+    const y = 390 - (lines.length - 1) * 75 + i * 150;
+    x.strokeText(l, 640, y); x.fillText(l, 640, y);
+  });
+}
+$('yTitle').oninput = $('yColor').oninput = drawThumb;
+$('yFile').onchange = e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const img = new Image();
+  img.onload = () => { photo = img; drawThumb(); URL.revokeObjectURL(img.src); };
+  img.onerror = () => say('ytMsg', 'फोटो खुलेन। JPG वा PNG रोज्नुहोस्।');
+  img.src = URL.createObjectURL(file);
+};
+function saveThumb(){ drawThumb(); $('thumb').toBlob(b => download(b, 'thumbnail.png', 'ytMsg'), 'image/png'); }
+drawThumb();
+</script>
+</body>
+</html>
